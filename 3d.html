@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>3D 随机转盘</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { overflow: hidden; background: #1a1e29; font-family: -apple-system, sans-serif; color: #fff; }
+  #canvas-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  .spin-btn { position: absolute; bottom: 40px; right: 30px; width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, #ff6b6b, #ee5a24); border: 4px solid rgba(255, 255, 255, 0.2); color: white; font-size: 20px; font-weight: bold; box-shadow: 0 10px 20px rgba(238, 90, 36, 0.4); cursor: pointer; z-index: 10; transition: transform 0.1s; }
+  .spin-btn:active { transform: scale(0.9); }
+  .spin-btn:disabled { background: #555; box-shadow: none; color: #999; }
+  .panel { position: absolute; top: 20px; left: 20px; background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); padding: 15px; border-radius: 16px; max-height: 60vh; display: flex; flex-direction: column; width: 200px; z-index: 10; border: 1px solid rgba(255, 255, 255, 0.1); }
+  .panel h3 { font-size: 14px; margin-bottom: 10px; color: #ccc; }
+  .list { overflow-y: auto; flex: 1; margin-bottom: 10px; }
+  .item { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin-bottom: 6px; padding: 4px 8px; background: rgba(0,0,0,0.2); border-radius: 6px; }
+  .item input { background: transparent; border: none; color: #fff; width: 100%; outline: none; font-size: 14px; }
+  .del { color: #ff6b6b; background: none; border: none; font-size: 18px; cursor: pointer; padding: 0 5px; }
+  .add-box { display: flex; gap: 5px; }
+  .add-box input { flex: 1; padding: 8px; border-radius: 8px; border: none; background: rgba(255,255,255,0.2); color: white; outline: none; }
+  .add-box button { padding: 8px 12px; border-radius: 8px; border: none; background: #4f7df9; color: white; font-weight: bold; }
+  .result { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.8); background: rgba(0,0,0,0.85); backdrop-filter: blur(10px); padding: 20px 40px; border-radius: 20px; font-size: 28px; font-weight: bold; text-align: center; opacity: 0; pointer-events: none; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); border: 2px solid #ff6b6b; box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 20; }
+  .result.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+<div id="canvas-container"></div>
+<div class="panel">
+  <h3>自定义选项</h3>
+  <div class="list" id="optionList"></div>
+  <div class="add-box">
+    <input type="text" id="newOption" placeholder="新选项...">
+    <button id="addBtn">+</button>
+  </div>
+</div>
+<button class="spin-btn" id="spinBtn">开始</button>
+<div class="result" id="result"></div>
+<script>
+  let options = ['选项一', '选项二', '选项三', '选项四', '选项五', '选项六'];
+  const colors = [0xff6b6b, 0x4ecdc4, 0x45b7d1, 0xf9ca24, 0x6c5ce7, 0xe84393, 0x00b894, 0xfd79a8];
+  let isSpinning = false; let wheelMesh = null; let currentRotation = 0; let targetRotation = 0; let startTime = 0; const spinDuration = 4500;
+  const container = document.getElementById('canvas-container');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.set(0, 7, 8); camera.lookAt(0, 0, 0);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setSize(window.innerWidth, window.innerHeight); renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.appendChild(renderer.domElement);
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.6); scene.add(ambientLight);
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.8); dirLight.position.set(5, 10, 5); scene.add(dirLight);
+  
+  function createWheelTexture() {
+    const size = 1024; const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext('2d'); const n = options.length; const angleStep = (Math.PI * 2) / n;
+    for (let i = 0; i < n; i++) {
+      const startAngle = i * angleStep; const endAngle = startAngle + angleStep;
+      ctx.beginPath(); ctx.moveTo(size / 2, size / 2); ctx.arc(size / 2, size / 2, size / 2, startAngle, endAngle);
+      ctx.fillStyle = '#' + colors[i % colors.length].toString(16).padStart(6, '0'); ctx.fill();
+      ctx.save(); ctx.translate(size / 2, size / 2); ctx.rotate(startAngle + angleStep / 2);
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffffff'; ctx.font = 'bold 48px sans-serif';
+      ctx.fillText(options[i], size / 2 - 40, 0); ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(size / 2, size / 2, 100, 0, Math.PI * 2); ctx.fillStyle = '#1a1e29'; ctx.fill();
+    const texture = new THREE.CanvasTexture(canvas); texture.anisotropy = renderer.capabilities.getMaxAnisotropy(); return texture;
+  }
+  
+  function buildWheel() {
+    if (wheelMesh) { scene.remove(wheelMesh); wheelMesh.geometry.dispose(); wheelMesh.material.dispose(); }
+    const radius = 3.5; const thickness = 0.4; const geometry = new THREE.CylinderGeometry(radius, radius, thickness, 64);
+    const texture = createWheelTexture();
+    const materials = [new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.8 }), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.4 }), new THREE.MeshStandardMaterial({ color: 0x222222 })];
+    wheelMesh = new THREE.Mesh(geometry, materials); wheelMesh.rotation.x = Math.PI / 2; scene.add(wheelMesh);
+  }
+  
+  function buildPointer() {
+    const geo = new THREE.ConeGeometry(0.4, 1.2, 32); const mat = new THREE.MeshStandardMaterial({ color: 0xff4757, roughness: 0.3 });
+    const pointer = new THREE.Mesh(geo, mat); pointer.position.set(0, 1.2, 3.0); pointer.rotation.x = Math.PI; scene.add(pointer);
+  }
+  
+  function easeOutQuart(x) { return 1 - Math.pow(1 - x, 4); }
+  function animate(time) {
+    requestAnimationFrame(animate);
+    if (isSpinning) {
+      const elapsed = time - startTime; const progress = Math.min(elapsed / spinDuration, 1);
+      const eased = easeOutQuart(progress); const current = currentRotation + (targetRotation - currentRotation) * eased;
+      if (wheelMesh) wheelMesh.rotation.z = current;
+      if (progress === 1) { isSpinning = false; document.getElementById('spinBtn').disabled = false; showResult(); }
+    }
+    renderer.render(scene, camera);
+  }
+  
+  const listEl = document.getElementById('optionList'); const inputEl = document.getElementById('newOption');
+  const addBtn = document.getElementById('addBtn'); const spinBtn = document.getElementById('spinBtn'); const resultEl = document.getElementById('result');
+  
+  function renderList() {
+    listEl.innerHTML = '';
+    options.forEach((opt, i) => {
+      const div = document.createElement('div'); div.className = 'item';
+      div.innerHTML = `<input type="text" value="${opt}" data-index="${i}"><button class="del" data-index="${i}">×</button>`;
+      listEl.appendChild(div);
+    });
+    listEl.querySelectorAll('input').forEach(inp => { inp.addEventListener('change', (e) => { options[e.target.dataset.index] = e.target.value; buildWheel(); }); });
+    listEl.querySelectorAll('.del').forEach(btn => { btn.addEventListener('click', (e) => { if (options.length <= 2) return alert('至少保留两个选项哦！'); options.splice(e.target.dataset.index, 1); renderList(); buildWheel(); }); });
+  }
+  
+  addBtn.addEventListener('click', () => { const val = inputEl.value.trim(); if (val && options.length < 10) { options.push(val); inputEl.value = ''; renderList(); buildWheel(); } });
+  
+  spinBtn.addEventListener('click', () => {
+    if (isSpinning || options.length < 2) return;
+    isSpinning = true; spinBtn.disabled = true; resultEl.classList.remove('show');
+    const n = options.length; const randomIndex = Math.floor(Math.random() * n); const angleStep = (Math.PI * 2) / n;
+    const targetAngle = -(randomIndex * angleStep + angleStep / 2); const spins = 6 + Math.floor(Math.random() * 3);
+    currentRotation = wheelMesh.rotation.z % (Math.PI * 2); targetRotation = targetAngle - Math.PI / 2 + spins * Math.PI * 2; startTime = performance.now();
+  });
+  
+  function showResult() {
+    const n = options.length; const angleStep = (Math.PI * 2) / n;
+    let normalized = (-wheelMesh.rotation.z - Math.PI/2) % (Math.PI * 2); if (normalized < 0) normalized += Math.PI * 2;
+    const index = Math.floor(normalized / angleStep) % n;
+    resultEl.textContent = options[index]; resultEl.classList.add('show'); setTimeout(() => { resultEl.classList.remove('show'); }, 3000);
+  }
+  
+  window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+  renderList(); buildWheel(); buildPointer(); requestAnimationFrame(animate);
+</script>
+</body>
+</html>
