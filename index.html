@@ -5,10 +5,92 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>随机转盘</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:32px 16px 56px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:#f2f4f7;color:#1f2430;-webkit-font-smoothing:antialiased}.app{max-width:1040px;margin:0 auto}.app-header{text-align:center;margin-bottom:28px}.app-header h1{margin:0 0 8px;font-size:26px;font-weight:700;letter-spacing:.5px}.app-header p{margin:0;font-size:14px;color:#8b94a5}main{display:grid;grid-template-columns:1fr 340px;gap:28px;align-items:start}.wheel-section{display:flex;flex-direction:column;align-items:center}.wheel-wrap{position:relative;width:min(100%,460px);aspect-ratio:1/1;margin:0 auto}#wheel{display:block;width:100%;height:100%;border-radius:50%;box-shadow:0 10px 40px rgba(30,40,60,.13),0 2px 8px rgba(30,40,60,.06)}.pointer{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:30px solid #2b3240;filter:drop-shadow(0 3px 6px rgba(20,26,40,.28));z-index:3;pointer-events:none}.spin-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:88px;height:88px;border:none;border-radius:50%;background:#2b3240;color:#fff;font-family:inherit;font-size:17px;font-weight:700;letter-spacing:2px;cursor:pointer;box-shadow:0 0 0 6px #fff,0 8px 24px rgba(30,40,60,.22);transition:background .2s,transform .12s;z-index:4}.spin-btn:hover:not(:disabled){background:#3a4356}.spin-btn:active:not(:disabled){transform:translate(-50%,-50%) scale(.94)}.spin-btn:disabled{cursor:not-allowed;opacity:.8}.result-wrap{display:flex;justify-content:center;align-items:center;min-height:62px;margin-top:22px}.result{padding:11px 28px;border-radius:999px;font-size:20px;font-weight:700;color:#fff;opacity:0;transform:translateY(10px) scale(.94);transition:opacity .38s ease,transform .38s cubic-bezier(.2,.8,.3,1.3);max-width:90vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.result.show{opacity:1;transform:translateY(0) scale(1)}.panel{background:#fff;border-radius:18px;padding:20px;box-shadow:0 2px 14px rgba(30,40,60,.07);display:flex;flex-direction:column;max-height:620px}.panel-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}.panel-head h2{margin:0;font-size:15px;font-weight:700;color:#1f2430}.count{font-size:12px;color:#9aa3b3}.option-list{list-style:none;margin:0;padding:0;flex:1;min-height:0;overflow-y:auto;margin-right:-6px;padding-right:6px}.option-list::-webkit-scrollbar{width:6px}.option-list::-webkit-scrollbar-thumb{background:#dfe4ec;border-radius:3px}.option-item{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:10px;transition:background .15s}.option-item:hover{background:#f6f8fb}.dot{width:12px;height:12px;border-radius:50%;flex:none}.option-item input{flex:1;min-width:0;border:none;background:transparent;padding:8px 6px;border-radius:8px;font-family:inherit;font-size:15px;color:#1f2430;outline:none;transition:background .15s}.option-item input:focus{background:#eef2f8}.del-btn{flex:none;width:26px;height:26px;display:grid;place-items:center;border:none;border-radius:50%;background:transparent;color:#b7bfcc;font-size:19px;line-height:1;cursor:pointer;transition:background .15s,color .15s}.del-btn:hover:not(:disabled){background:#ffe9e9;color:#e5484d}.del-btn:disabled{opacity:.28;cursor:not-allowed}.add-row{display:flex;gap:8px;margin-top:14px}.add-row input{flex:1;min-width:0;padding:10px 14px;border:1px solid #e3e8ef;border-radius:10px;font-family:inherit;font-size:15px;color:#1f2430;outline:none;transition:border-color .15s}.add-row input::placeholder{color:#b7bfcc}.add-row input:focus{border-color:#4f7df9}.btn{border:none;border-radius:10px;padding:10px 18px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:background .15s,opacity .15s;white-space:nowrap}.btn-primary{background:#4f7df9;color:#fff}.btn-primary:hover:not(:disabled){background:#3d6ae8}.btn-ghost{background:#f1f4f9;color:#4a5464}.btn-ghost:hover:not(:disabled){background:#e6ebf3}.btn:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:8px;margin-top:10px}.actions .btn{flex:1}@media (max-width:880px){main{grid-template-columns:1fr;gap:24px}.panel{max-height:none}.option-list{max-height:260px}.app-header h1{font-size:22px}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:32px 16px 56px;font-family:-apple-system,sans-serif;background:#f2f4f7;color:#1f2430}
+.app{max-width:1040px;margin:0 auto}
+.app-header{text-align:center;margin-bottom:28px}
+.app-header h1{margin:0 0 8px;font-size:26px}
+.app-header p{margin:0;font-size:14px;color:#8b94a5}
+main{display:grid;grid-template-columns:1fr 340px;gap:28px;align-items:start}
+.wheel-section{display:flex;flex-direction:column;align-items:center}
+.wheel-wrap{position:relative;width:min(100%,460px);aspect-ratio:1/1;margin:0 auto}
+#wheel{display:block;width:100%;height:100%;border-radius:50%;box-shadow:0 10px 40px rgba(30,40,60,.13)}
+.pointer{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:30px solid #2b3240;z-index:3}
+.spin-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:88px;height:88px;border:none;border-radius:50%;background:#2b3240;color:#fff;font-size:17px;font-weight:700;cursor:pointer;box-shadow:0 0 0 6px #fff;z-index:4}
+.result-wrap{display:flex;justify-content:center;min-height:62px;margin-top:22px}
+.result{padding:11px 28px;border-radius:999px;font-size:20px;font-weight:700;color:#fff;opacity:0;transition:.4s}
+.result.show{opacity:1}
+.panel{background:#fff;border-radius:18px;padding:20px;display:flex;flex-direction:column;max-height:620px}
+.panel-head{display:flex;justify-content:space-between;margin-bottom:12px}
+.option-list{list-style:none;margin:0;padding:0;flex:1;overflow-y:auto}
+.option-item{display:flex;align-items:center;gap:8px;padding:4px 6px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.option-item input{flex:1;border:none;background:transparent;padding:8px 6px;font-size:15px;outline:none}
+.del-btn{width:26px;height:26px;border:none;border-radius:50%;background:transparent;color:#b7bfcc;font-size:19px;cursor:pointer}
+.add-row{display:flex;gap:8px;margin-top:14px}
+.add-row input{flex:1;padding:10px;border:1px solid #e3e8ef;border-radius:10px;outline:none}
+.btn{border:none;border-radius:10px;padding:10px 18px;font-weight:600;cursor:pointer}
+.btn-primary{background:#4f7df9;color:#fff}
+.btn-ghost{background:#f1f4f9;color:#4a5464}
+.actions{display:flex;gap:8px;margin-top:10px}
+.actions .btn{flex:1}
+@media (max-width:880px){main{grid-template-columns:1fr}.panel{max-height:none}}
 </style>
 </head>
 <body>
-<div class="app"><header class="app-header"><h1>随机转盘</h1><p>自定义你的选项，交给运气来决定</p></header><main><section class="wheel-section"><div class="wheel-wrap"><canvas id="wheel"></canvas><div class="pointer"></div><button class="spin-btn" id="spinBtn">开始</button></div><div class="result-wrap"><div class="result" id="result"></div></div></section><aside class="panel"><div class="panel-head"><h2>选项列表</h2><span class="count" id="count">6 / 20</span></div><ul class="option-list" id="optionList"></ul><div class="add-row"><input type="text" id="newOption" placeholder="输入新选项…" maxlength="20"><button class="btn btn-primary" id="addBtn">添加</button></div><div class="actions"><button class="btn btn-ghost" id="shuffleBtn">打乱顺序</button><button class="btn btn-ghost" id="resetBtn">恢复默认</button></div></aside></main></div>
+<div class="app">
+<header class="app-header"><h1>随机转盘</h1><p>自定义你的选项，交给运气来决定</p></header>
+<main>
+<section class="wheel-section">
+<div class="wheel-wrap">
+<canvas id="wheel"></canvas><div class="pointer"></div><button class="spin-btn" id="spinBtn">开始</button>
+</div>
+<div class="result-wrap"><div class="result" id="result"></div></div>
+</section>
+<aside class="panel">
+<div class="panel-head"><h2>选项列表</h2><span class="count" id="count">6 / 20</span></div>
+<ul class="option-list" id="optionList"></ul>
+<div class="add-row"><input type="text" id="newOption" placeholder="输入新选项…"><button class="btn btn-primary" id="addBtn">添加</button></div>
+<div class="actions"><button class="btn btn-ghost" id="shuffleBtn">打乱顺序</button><button class="btn btn-ghost" id="resetBtn">恢复默认</button></div>
+</aside>
+</main>
+</div>
 <script>
-(function(){'use strict';const STORAGE_KEY='wheel-options-v1';const DEFAULT_OPTIONS=['选项一','选项二','选项三','选项四','选项五','选项六'];const MIN_OPTIONS=2;const MAX_OPTIONS=20;const TWO_PI=Math.PI*2;let options=[];let rotation=0;let spinning=false;let winnerIndex=null;let canvasSize=0;let dpr=1;const canvas=document.getElementById('wheel');const ctx=canvas.getContext('2d');const wrap=document.querySelector('.wheel-wrap');const listEl=document.getElementById('optionList');const countEl=document.getElementById('count');const inputEl=document.getElementById('newOption');const addBtn=document.getElementById('addBtn');const spinBtn=document.getElementById('spinBtn');const resultEl=document.getElementById('result');const resetBtn=document.getElementById('resetBtn');const shuffleBtn=document.getElementById('shuffleBtn');function colorFor(i,n){const hue=(i*360/Math.max(n,1)+205)%360;return 'hsl('+hue.toFixed(1)+', 65%, 58%)'}function loadOptions(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const arr=JSON.parse(raw);if(Array.isArray(arr)&&arr.length>=MIN_OPTIONS){return arr.slice(0,MAX_OPTIONS).map(String)}}}catch(e){}return DEFAULT_OPTIONS.slice()}function saveOptions(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(options))}catch(e){}}function setupCanvas(){const size=Math.round(wrap.clientWidth);if(!size)return;dpr=window.devicePixelRatio||1;const px=Math.round(size*dpr);if(canvasSize===size&&canvas.width===px)return;canvasSize=size;canvas.width=px;canvas.height=px;canvas.style.width=size+'px';canvas.style.height=size+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
+const STORAGE_KEY='wheel-options-v1';
+const DEFAULT_OPTIONS=['选项一','选项二','选项三','选项四','选项五','选项六'];
+const MIN_OPTIONS=2, MAX_OPTIONS=20, TWO_PI=Math.PI*2;
+let options=[], rotation=0, spinning=false, winnerIndex=null, canvasSize=0, dpr=1;
+const canvas=document.getElementById('wheel');
+const ctx=canvas.getContext('2d');
+const wrap=document.querySelector('.wheel-wrap');
+const listEl=document.getElementById('optionList');
+const countEl=document.getElementById('count');
+const inputEl=document.getElementById('newOption');
+const addBtn=document.getElementById('addBtn');
+const spinBtn=document.getElementById('spinBtn');
+const resultEl=document.getElementById('result');
+const resetBtn=document.getElementById('resetBtn');
+const shuffleBtn=document.getElementById('shuffleBtn');
+function colorFor(i,n){return 'hsl('+((i*360/Math.max(n,1)+205)%360)+', 65%, 58%)'}
+function loadOptions(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const arr=JSON.parse(raw);if(Array.isArray(arr)&&arr.length>=MIN_OPTIONS)return arr.slice(0,MAX_OPTIONS).map(String)}}catch(e){}return DEFAULT_OPTIONS.slice()}
+function saveOptions(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(options))}catch(e){}}
+function setupCanvas(){const size=Math.round(wrap.clientWidth);if(!size)return;dpr=window.devicePixelRatio||1;const px=Math.round(size*dpr);if(canvasSize===size&&canvas.width===px)return;canvasSize=size;canvas.width=px;canvas.height=px;canvas.style.width=size+'px';canvas.style.height=size+'px';ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+function draw(){if(!canvasSize)return;const size=canvasSize,cx=size/2,cy=size/2,r=size/2;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,size,size);const n=options.length;if(!n)return;const seg=TWO_PI/n;for(let i=0;i<n;i++){const a0=rotation+i*seg,a1=a0+seg;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,a0,a1);ctx.closePath();ctx.fillStyle=colorFor(i,n);ctx.fill()}if(winnerIndex!==null){const a0=rotation+winnerIndex*seg;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,a0,a0+seg);ctx.closePath();ctx.fillStyle='rgba(255,255,255,0.24)';ctx.fill()}ctx.strokeStyle='rgba(255,255,255,0.6)';ctx.lineWidth=1.5;for(let i=0;i<n;i++){const a=rotation+i*seg;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);ctx.stroke()}const fontSize=Math.min(18,Math.max(10,size*0.045));ctx.font='600 '+fontSize+'px sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillStyle='#fff';const maxTextWidth=r*0.62;for(let i=0;i<n;i++){const mid=rotation+i*seg+seg/2;ctx.save();ctx.translate(cx,cy);ctx.rotate(mid);ctx.fillText(options[i],r-20,0,maxTextWidth);ctx.restore()}}
+function spin(){if(spinning||options.length<MIN_OPTIONS)return;spinning=true;winnerIndex=null;resultEl.classList.remove('show');spinBtn.disabled=true;setListDisabled(true);const n=options.length,seg=TWO_PI/n,idx=Math.floor(Math.random()*n),jitter=(Math.random()-0.5)*seg*0.66,base=-Math.PI/2-(idx*seg+seg/2)+jitter;let delta=((base-rotation)%TWO_PI+TWO_PI)%TWO_PI;const turns=6+Math.floor(Math.random()*3),endRot=rotation+delta+turns*TWO_PI,startRot=rotation,duration=4200+Math.random()*900,t0=performance.now();function frame(now){const p=Math.min((now-t0)/duration,1),eased=1-Math.pow(1-p,4);rotation=startRot+(endRot-startRot)*eased;draw();if(p<1)requestAnimationFrame(frame);else{rotation=endRot;spinning=false;winnerIndex=idx;draw();showResult(idx);spinBtn.disabled=false;setListDisabled(false)}}requestAnimationFrame(frame)}
+  function showResult(idx){const n=options.length;resultEl.textContent=options[idx];resultEl.style.background=colorFor(idx,n);resultEl.classList.add('show')}
+function setListDisabled(d){listEl.querySelectorAll('input, button').forEach(el=>el.disabled=d);inputEl.disabled=d;addBtn.disabled=d;resetBtn.disabled=d;shuffleBtn.disabled=d}
+function renderList(){const n=options.length;countEl.textContent=n+' / '+MAX_OPTIONS;listEl.innerHTML='';const frag=document.createDocumentFragment();options.forEach((opt,i)=>{const li=document.createElement('li');li.className='option-item';const dot=document.createElement('span');dot.className='dot';dot.style.background=colorFor(i,n);const inp=document.createElement('input');inp.type='text';inp.value=opt;inp.maxLength=20;inp.oninput=()=>{options[i]=inp.value;winnerIndex=null;resultEl.classList.remove('show');draw();saveOptions()};const del=document.createElement('button');del.className='del-btn';del.type='button';del.textContent='×';del.disabled=n<=MIN_OPTIONS;del.onclick=()=>{if(options.length<=MIN_OPTIONS)return;options.splice(i,1);winnerIndex=null;resultEl.classList.remove('show');refreshAll()};li.append(dot,inp,del);frag.appendChild(li)});listEl.appendChild(frag)}
+function refreshAll(){renderList();draw();saveOptions()}
+function addOption(){const val=inputEl.value.trim();if(!val)return;if(options.length>=MAX_OPTIONS)return;options.push(val);inputEl.value='';winnerIndex=null;resultEl.classList.remove('show');refreshAll();listEl.scrollTop=listEl.scrollHeight}
+addBtn.onclick=addOption;
+inputEl.onkeydown=(e)=>{if(e.key==='Enter'){e.preventDefault();addOption()}};
+spinBtn.onclick=spin;
+shuffleBtn.onclick=()=>{for(let i=options.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[options[i],options[j]]=[options[j],options[i]]}winnerIndex=null;resultEl.classList.remove('show');refreshAll()};
+resetBtn.onclick=()=>{options=DEFAULT_OPTIONS.slice();winnerIndex=null;resultEl.classList.remove('show');refreshAll()};
+options=loadOptions();
+renderList();
+if(window.ResizeObserver){new ResizeObserver(setupCanvas).observe(wrap)}else{window.addEventListener('resize',setupCanvas)}
+requestAnimationFrame(()=>{setupCanvas();draw()});
+</script>
+</body>
+</html>
